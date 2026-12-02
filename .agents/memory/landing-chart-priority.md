@@ -5,6 +5,17 @@ description: User requires the interactive SOXL chart immediately after the sign
 
 The long-term/daily signal should be the first main content, and the actual interactive SOXL line chart immediately below it, before the price slider, K Metric, and research sections.
 
+The user subsequently requested a compact summary at the top, especially the
+percentage above/below the historical mean, trend direction, and annualized
+slope, like their other app. Omit redundant “Ticker: SOXL” and “Verdict: WINNER”.
+
+**Why:** The user considers position relative to the historical mean especially
+useful for deciding whether to buy.
+
+**How to apply:** Keep this requested summary above the daily signal without
+moving the interactive chart below additional research. Do not invent the other
+app's proprietary “Pull”, “Steel hands”, or “Paper hands” scores from a screenshot.
+
 **Why:** The user explicitly said the chart must be the second thing users see, not buried below analytics.
 
 **How to apply:** Preserve the actual drawing/projection chart and controls; do not substitute a static duplicate. New analytics should not push the chart down again.

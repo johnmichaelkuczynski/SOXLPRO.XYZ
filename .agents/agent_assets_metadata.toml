@@ -635,3 +635,17 @@ mtime_ms = 1794929793192
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:de52bbfd-5370-42e6-ac3b-722069d4df4a/7395fc26-4e1b-41db-b156-6e190e314c9e/6af87dcb-a1ba-4336-9875-a6b9125baefe"
 storage_version_token = "1794929838626932"
 content_type = "image/jpeg"
+
+[[outputs]]
+id = "I0ZA0l01EwaqCJw2JgCvp"
+uri = "file://generated-artifacts/mean-summary/top-summary.jpg"
+type = "image"
+title = "Top-of-page SOXL summary"
+description = "Rendered preview showing historical mean position, trend, annualized slope, mean-trend price and daily change."
+logical_id = "943c6d78-b913-4269-8909-7fce08032853"
+content_hash = "sha256:e358eca1347ad30f08bb612501cca87380657ec55d62c624191e49e983123285"
+size = 96101
+mtime_ms = 1796219055251
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:de52bbfd-5370-42e6-ac3b-722069d4df4a/943c6d78-b913-4269-8909-7fce08032853/4a2c364d-3f06-4d4e-a0e6-f6bc09804338"
+storage_version_token = "1796219075359215"
+content_type = "image/jpeg"

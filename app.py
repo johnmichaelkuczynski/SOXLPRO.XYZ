@@ -43,6 +43,7 @@ from top_soxl_price import render_top_soxl_price
 current_user = get_current_user()
 render_account_header()
 render_top_soxl_price()
+mean_summary_slot = st.container()
 from app_diagnostics import render_full_diagnostics
 render_full_diagnostics()
 
@@ -229,6 +230,10 @@ try:
     quote = fetch_live_quote()
 except Exception:
     quote = None
+
+from historical_mean_summary import render_mean_summary
+with mean_summary_slot:
+    render_mean_summary(data, quote)
 
 @st.fragment(run_every="30s")
 def _background_update_diagnostics(saved):
