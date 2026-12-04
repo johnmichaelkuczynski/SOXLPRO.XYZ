@@ -78,16 +78,16 @@ def render_mean_summary(price_data, quote=None):
         f'{abs(distance):.1f}% {direction} its historical mean trend'
         if direction != "AT" else "At its historical mean trend"
     )
+    if summary["day_pct"] is not None:
+        st.markdown(
+            f'### Day change: {summary["day_pct"]:+.2f}% '
+            f'(${summary["day_dollars"]:+.2f})'
+        )
     st.markdown(f"### {position}")
     columns = st.columns(3)
     columns[0].metric("Mean trend", summary["trend"])
     columns[1].metric("Annualized trend", f'{summary["annualized_pct"]:+.2f}% per year')
     columns[2].metric("Mean-trend price", f'${summary["mean_price"]:,.2f}')
-    if summary["day_pct"] is not None:
-        st.markdown(
-            f'**Day change: {summary["day_pct"]:+.2f}% '
-            f'(${summary["day_dollars"]:+.2f})**'
-        )
     st.write("Direxion Daily Semiconductor Bull 3X Shares")
     with st.expander("Historical mean calculation"):
         basis = "Latest quote" if summary["live"] else "Completed daily close"

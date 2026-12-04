@@ -64,7 +64,11 @@ def test_render_uses_refreshed_quote_and_keeps_details_collapsed():
         st.columns.return_value = [st, st, st]
         unwrap(historical_mean_summary.render_mean_summary)(history([10] * 10))
         headings = [call.args[0] for call in st.markdown.call_args_list]
-        assert "### 50.0% BELOW its historical mean trend" in headings
+        assert headings[:2] == [
+            "### Day change: -50.00% ($-5.00)",
+            "### 50.0% BELOW its historical mean trend",
+        ]
+        assert sum("Day change:" in heading for heading in headings) == 1
         st.expander.assert_called_once_with("Historical mean calculation")
         st.warning.assert_not_called()
         st.error.assert_not_called()
