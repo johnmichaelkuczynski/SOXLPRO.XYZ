@@ -40,3 +40,38 @@ def test_failure_uses_safe_error_and_not_a_fallback():
         assert request.call_count == 1
         assert request.call_args.kwargs["headers"] == {"Authorization": "Token test-only-key"}
         assert "params" not in request.call_args.kwargs
+
+
+def test_missing_runtime_key_has_specific_safe_reason(caplog):
+    with patch.dict("os.environ", {"TIINGO_API_KEY": "  "}), patch(
+        "tiingo_market_data.requests.get"
+    ) as request:
+        with pytest.raises(TiingoError, match="not configured"):
+            fetch_quote()
+    request.assert_not_called()
+    assert "missing_runtime_key" in caplog.text
+
+
+@pytest.mark.parametrize("status,code", [
+    (401, "authorization_rejected"), (403, "authorization_rejected"),
+    (429, "rate_limited"), (500, "provider_http_error"),
+])
+def test_failure_logs_fixed_codes_without_credentials(status, code, caplog):
+    with patch.dict("os.environ", {"TIINGO_API_KEY": "test-only-key"}), patch(
+        "tiingo_market_data.requests.get",
+        return_value=Mock(status_code=status, text="private provider response"),
+    ):
+        with pytest.raises(TiingoError):
+            fetch_quote()
+    assert code in caplog.text
+    assert "test-only-key" not in caplog.text
+    assert "private provider response" not in caplog.text
+
+
+def test_runtime_key_whitespace_is_trimmed():
+    with patch.dict("os.environ", {"TIINGO_API_KEY": " test-only-key \n"}), patch(
+        "tiingo_market_data.requests.get", return_value=Mock(status_code=200, json=lambda: [ROW])
+    ) as request:
+        quote = fetch_quote()
+    assert quote["price"] == ROW["tngoLast"]
+    assert request.call_args.kwargs["headers"] == {"Authorization": "Token test-only-key"}

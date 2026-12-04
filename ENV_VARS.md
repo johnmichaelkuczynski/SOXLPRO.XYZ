@@ -25,18 +25,30 @@ feature is unavailable until its variables are supplied.
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
+| `TIINGO_API_KEY` | Required for current SOXL price and day change | Your own Tiingo key. Set it as a runtime secret on the Coolify application serving `soxl.ai`; a key configured only in Replit is not available to that process. The headline, day change, and live chart quote use Tiingo. |
 | `EODHD_API_KEY` | Optional | EODHD historical market data. |
 | `POLYGON_API_KEY` | Optional | Polygon options-chain and options-history data. |
-| `SCHWAB_CLIENT_ID` | Required for SOXL quotes | Your Schwab developer app's client ID. SOXL current quotes use Schwab exclusively after owner authorization. Also enables Schwab benchmark quotes and SOXL options chains. |
+| `SCHWAB_CLIENT_ID` | Optional for Schwab features | Your Schwab developer app's client ID. Enables Schwab benchmark quotes and SOXL options chains; it is not used for the headline SOXL price. |
 | `SCHWAB_CLIENT_SECRET` | With Schwab | Server-side Schwab client secret for token exchange and refresh, and OAuth-state cookie signing. Never entered in a browser form or exposed in page content or logs. |
 | `SCHWAB_REDIRECT_URI` | With Schwab | Must exactly match the developer portal callback; defaults to `https://soxl.ai/auth/schwab/callback`. Start authorization at `/auth/schwab/connect` on that same domain. |
 
-Schwab setup uses your own keys, not a Replit connector. Deploy this code and set
+After adding or changing `TIINGO_API_KEY`, recreate/redeploy the Coolify application
+so the running process receives the runtime variable. Do not put the key in a
+Dockerfile, source code, build argument, command, or log.
+
+In the running application's terminal, `python -m tiingo_market_data` makes one
+real Tiingo request and prints only the quote or a safe failure message, never
+the key. Server logs also record fixed failure codes:
+`missing_runtime_key`, `authorization_rejected`, `rate_limited`,
+`connection_failed`, `provider_http_error`, `invalid_json`, or
+`invalid_timestamped_price`.
+
+Schwab setup for optional features uses your own keys, not a Replit connector. Deploy this code and set
 the keys on the server serving `soxl.ai`, then open
 `https://soxl.ai/auth/schwab/connect`. This immediately redirects to Schwab's
 OAuth login and consent page; there is no local form or secret-entry step.
 The callback verifies OAuth state, exchanges the code, privately stores tokens,
-and redirects to `/`, where the price display requests the Schwab SOXL quote.
+and redirects to `/`. The headline SOXL price continues to use Tiingo.
 Other hosts redirect to the configured callback host before starting OAuth so
 the secure state cookie returns to the same host.
 Credentials are read at request time with surrounding whitespace trimmed.

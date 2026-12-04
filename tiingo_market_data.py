@@ -1,5 +1,6 @@
 """Owner-key Tiingo quotes with explicit timestamps and no historical fallback."""
 import math
+import logging
 import os
 import re
 from datetime import datetime, timezone
@@ -10,6 +11,13 @@ import requests
 
 class TiingoError(RuntimeError):
     pass
+
+
+def _fail(code, message):
+    # Fixed reason codes only: never log request headers, keys, response bodies,
+    # or raw request exceptions (which can contain connection credentials).
+    logging.getLogger(__name__).error("SOXL Tiingo quote failed: %s", code)
+    raise TiingoError(message)
 
 
 def parse_quote(payload, symbol="SOXL", *, now=None):
@@ -56,16 +64,16 @@ def parse_quote(payload, symbol="SOXL", *, now=None):
                 "checked_at": now.isoformat(), "prev_close": item.get("prevClose"),
                 "feed_warning": "",
             }
-    raise TiingoError("The price feed returned no valid timestamped price.")
+    _fail("invalid_timestamped_price", "The price feed returned no valid timestamped price.")
 
 
 def fetch_quote(symbol="SOXL"):
     ticker = symbol.upper().removesuffix(".US")
     if not re.fullmatch(r"[A-Z][A-Z0-9.-]{0,19}", ticker):
         raise TiingoError("Invalid stock symbol.")
-    key = os.environ.get("TIINGO_API_KEY")
+    key = (os.environ.get("TIINGO_API_KEY") or "").strip()
     if not key:
-        raise TiingoError("The price-feed API key is not configured.")
+        _fail("missing_runtime_key", "The price-feed API key is not configured.")
     try:
         response = requests.get(
             "https://api.tiingo.com/iex/" + ticker.lower(),
@@ -73,15 +81,29 @@ def fetch_quote(symbol="SOXL"):
             timeout=12, allow_redirects=False,
         )
     except requests.RequestException:
-        raise TiingoError("The price feed is temporarily unavailable.") from None
+        _fail("connection_failed", "The price feed is temporarily unavailable.")
     if response.status_code in (401, 403):
-        raise TiingoError("The price-feed request was not authorized.")
+        _fail("authorization_rejected", "The price-feed request was not authorized.")
     if response.status_code == 429:
-        raise TiingoError("The price-feed request limit has been reached.")
+        _fail("rate_limited", "The price-feed request limit has been reached.")
     if response.status_code != 200:
-        raise TiingoError("The price feed could not return this symbol.")
+        _fail("provider_http_error", "The price feed could not return this symbol.")
     try:
         payload = response.json()
     except ValueError:
-        raise TiingoError("The price feed returned an invalid response.") from None
+        _fail("invalid_json", "The price feed returned an invalid response.")
     return parse_quote(payload, ticker)
+
+
+if __name__ == "__main__":
+    import json
+
+    try:
+        quote = fetch_quote()
+        print(json.dumps({
+            "ok": True, "source": quote["source"], "price": quote["price"],
+            "previous_close": quote["prev_close"], "observed_at": quote["observed_at"],
+        }))
+    except TiingoError as exc:
+        print(json.dumps({"ok": False, "error": str(exc)}))
+        raise SystemExit(1)
