@@ -44,6 +44,8 @@ def test_invalid_history_and_quote_use_explicit_close_basis():
     assert result["sessions"] == 2
     assert result["live"] is False
     assert result["price"] == 10
+    assert result["day_pct"] is None
+    assert result["day_dollars"] is None
     assert result["distance_pct"] == pytest.approx(0)
     assert compute_mean_summary(history([10]), now=NOW) is None
 
@@ -58,17 +60,23 @@ def test_falling_trend_and_no_invented_live_day_change():
 
 
 def test_render_uses_refreshed_quote_and_keeps_details_collapsed():
-    quote = {"price": 5, "prev_close": 10, "observed_at": "2025-01-11T17:00:00Z"}
+    quote = {
+        "price": 5, "prev_close": 10, "observed_at": "2025-01-11T17:00:00Z",
+        "source": "Tiingo",
+    }
     with patch("live_market_quote.fetch_live_quote", return_value=quote), \
          patch.object(historical_mean_summary, "st") as st:
         st.columns.return_value = [st, st, st]
         unwrap(historical_mean_summary.render_mean_summary)(history([10] * 10))
         headings = [call.args[0] for call in st.markdown.call_args_list]
-        assert headings[:2] == [
-            "### Day change: -50.00% ($-5.00)",
-            "### 50.0% BELOW its historical mean trend",
-        ]
-        assert sum("Day change:" in heading for heading in headings) == 1
+        assert headings == ["### 50.0% BELOW its historical mean trend"]
         st.expander.assert_called_once_with("Historical mean calculation")
         st.warning.assert_not_called()
         st.error.assert_not_called()
+
+
+def test_missing_quote_never_reports_old_positive_history_as_day_change():
+    result = compute_mean_summary(history([42.10, 47.62]), None, now=NOW)
+    assert result["live"] is False
+    assert result["day_pct"] is None
+    assert result["day_dollars"] is None

@@ -2,14 +2,16 @@
 from datetime import datetime, timezone
 from html import escape
 from math import isfinite
+from zoneinfo import ZoneInfo
 
 import streamlit as st
 from price_labels import public_price_text
 
 
-def price_display(saved):
+def price_display(saved, now=None):
     """Format only the current Tiingo request result; never use stored fallbacks."""
     saved = saved or {}
+    now = now or datetime.now(timezone.utc)
     candidates = []
     for quote in (saved.get("quote"),):
         if not isinstance(quote, dict):
@@ -21,7 +23,7 @@ def price_display(saved):
             observed = datetime.fromisoformat(quote["observed_at"].replace("Z", "+00:00"))
             if observed.tzinfo is None or not isfinite(price) or price <= 0:
                 continue
-            if (observed - datetime.now(timezone.utc)).total_seconds() > 60:
+            if (observed - now).total_seconds() > 60:
                 continue
             candidates.append((observed, price, quote))
         except (KeyError, TypeError, ValueError, OverflowError):
@@ -36,12 +38,40 @@ def price_display(saved):
     return None, "Current price unavailable."
 
 
+def quote_day_change(quote, now=None):
+    """Use the very same validated quote and its provider's previous close."""
+    now = now or datetime.now(timezone.utc)
+    price, _ = price_display({"quote": quote}, now=now)
+    if price is None:
+        return None
+    try:
+        raw_previous = quote.get("prev_close")
+        if isinstance(raw_previous, bool):
+            return None
+        previous = float(raw_previous)
+        if not isfinite(previous) or previous <= 0:
+            return None
+        observed = datetime.fromisoformat(quote["observed_at"].replace("Z", "+00:00"))
+    except (TypeError, ValueError, KeyError, OverflowError):
+        return None
+    eastern = ZoneInfo("America/New_York")
+    quote_date = observed.astimezone(eastern).date()
+    label = (
+        "Day change" if quote_date == now.astimezone(eastern).date()
+        else f"Day change ({quote_date:%b %d, %Y})"
+    )
+    dollars = price - previous
+    return {"dollars": dollars, "percent": dollars / previous * 100, "label": label}
+
+
 @st.fragment(run_every="30s")
 def render_top_soxl_price():
     from live_market_quote import fetch_live_quote
     from tiingo_market_data import TiingoError
+    quote = None
     try:
-        price, context = price_display({"quote": fetch_live_quote()})
+        quote = fetch_live_quote()
+        price, context = price_display({"quote": quote})
     except TiingoError as exc:
         price, context = None, "Current price unavailable. " + public_price_text(exc)
     except OSError:
@@ -60,3 +90,9 @@ def render_top_soxl_price():
         f'{context_html}</section>',
         unsafe_allow_html=True,
     )
+    change = quote_day_change(quote)
+    if change is not None:
+        st.markdown(
+            f'### {change["label"]}: {change["percent"]:+.2f}% '
+            f'(${change["dollars"]:+.2f})'
+        )

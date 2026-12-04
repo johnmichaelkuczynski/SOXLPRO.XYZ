@@ -23,7 +23,7 @@ def compute_mean_summary(price_data, quote=None, now=None):
         price = float(quote.get("price"))
     except (TypeError, ValueError):
         price = np.nan
-    live = np.isfinite(price) and price > 0
+    live = bool(np.isfinite(price) and price > 0)
     position_date = closes.index[-1]
     if live:
         observed = pd.to_datetime(quote.get("observed_at"), utc=True, errors="coerce")
@@ -45,9 +45,7 @@ def compute_mean_summary(price_data, quote=None, now=None):
         previous = float(previous)
     except (TypeError, ValueError):
         previous = np.nan
-    # Without a provider's prior close, compare only completed daily closes.
-    if not live and len(closes) > 1:
-        previous = float(closes.iloc[-2])
+    # Historical closes are never a substitute for today's quote/day change.
     day_dollars = price - previous if np.isfinite(previous) and previous > 0 else None
     return {
         "price": price, "live": live, "date": position_date,
@@ -69,6 +67,9 @@ def render_mean_summary(price_data, quote=None):
         quote = fetch_live_quote()
     except (TiingoError, OSError):
         quote = None
+    from top_soxl_price import price_display
+    if price_display({"quote": quote})[0] is None:
+        quote = None
     summary = compute_mean_summary(price_data, quote)
     if summary is None:
         return
@@ -78,11 +79,8 @@ def render_mean_summary(price_data, quote=None):
         f'{abs(distance):.1f}% {direction} its historical mean trend'
         if direction != "AT" else "At its historical mean trend"
     )
-    if summary["day_pct"] is not None:
-        st.markdown(
-            f'### Day change: {summary["day_pct"]:+.2f}% '
-            f'(${summary["day_dollars"]:+.2f})'
-        )
+    if not summary["live"]:
+        st.write(f'Historical position as of {summary["date"]:%b %d, %Y}')
     st.markdown(f"### {position}")
     columns = st.columns(3)
     columns[0].metric("Mean trend", summary["trend"])

@@ -6,7 +6,7 @@ import pytest
 import top_soxl_price
 from tiingo_market_data import TiingoError
 
-from top_soxl_price import price_display
+from top_soxl_price import price_display, quote_day_change
 from price_labels import public_price_text
 
 
@@ -77,3 +77,40 @@ def test_valid_price_and_timestamp_still_render():
         assert "$55.25" in html
         assert "12:00 PM ET" in html
         st.error.assert_not_called()
+
+
+def test_price_and_negative_day_change_use_one_request_in_that_order():
+    now = datetime.now(timezone.utc).isoformat()
+    quote = {
+        "source": "Tiingo", "price": 37.87, "prev_close": 47.62,
+        "observed_at": now, "observed_label": "10:19 AM ET", "session": "Regular session",
+    }
+    with patch("live_market_quote.fetch_live_quote", return_value=quote) as fetch, \
+         patch.object(top_soxl_price, "st") as st:
+        unwrap(top_soxl_price.render_top_soxl_price)()
+        fetch.assert_called_once_with()
+        rendered = [call.args[0] for call in st.markdown.call_args_list]
+        assert "$37.87" in rendered[0]
+        assert rendered[1] == "### Day change: -20.47% ($-9.75)"
+
+
+@pytest.mark.parametrize("previous", [None, 0, -10, float("nan"), float("inf"), True, "bad"])
+def test_invalid_previous_close_cannot_create_a_day_change(previous):
+    quote = {
+        "source": "Tiingo", "price": 37.87, "prev_close": previous,
+        "observed_at": datetime.now(timezone.utc).isoformat(),
+    }
+    assert quote_day_change(quote) is None
+
+
+def test_missing_quote_cannot_create_a_day_change():
+    assert quote_day_change(None) is None
+
+
+def test_old_quote_change_is_explicitly_dated_not_called_today():
+    now = datetime(2026, 12, 4, 15, tzinfo=timezone.utc)
+    change = quote_day_change({
+        "source": "Tiingo", "price": 47.62, "prev_close": 42.1,
+        "observed_at": "2026-12-03T21:00:00+00:00",
+    }, now=now)
+    assert change["label"] == "Day change (Dec 03, 2026)"

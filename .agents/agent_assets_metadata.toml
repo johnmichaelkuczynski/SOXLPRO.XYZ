@@ -649,3 +649,17 @@ mtime_ms = 1796219055251
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:de52bbfd-5370-42e6-ac3b-722069d4df4a/943c6d78-b913-4269-8909-7fce08032853/4a2c364d-3f06-4d4e-a0e6-f6bc09804338"
 storage_version_token = "1796219075359215"
 content_type = "image/jpeg"
+
+[[outputs]]
+id = "6JhLnsnATWWMYlqdodl-8"
+uri = "file://generated-artifacts/mean-summary/price-and-day-change.jpg"
+type = "image"
+title = "Corrected current price and day change"
+description = "Preview captured at 10:22 AM ET showing $37.35 and a 21.57% decline from the provider’s $47.62 previous close."
+logical_id = "9a294f0c-f600-4841-a936-453675d84629"
+content_hash = "sha256:ed0e32d5c90548d5e250287c342f8c9eca00e3e4ecff8ae38865f6f1852abfe2"
+size = 88618
+mtime_ms = 1796397732971
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:de52bbfd-5370-42e6-ac3b-722069d4df4a/9a294f0c-f600-4841-a936-453675d84629/ffe00579-ca6e-426a-9bda-280556189d77"
+storage_version_token = "1796397751108659"
+content_type = "image/jpeg"
