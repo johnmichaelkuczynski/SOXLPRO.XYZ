@@ -3,6 +3,15 @@ name: Deployment environment detection
 description: Reliable distinction between Replit workspace previews and published deployments.
 ---
 
+Treat soxl.ai as the user's deployed app.
+
+**Why:** The user explicitly corrected the claim that it was unrelated because
+Replit's deployment metadata listed a different primary URL.
+
+**How to apply:** Diagnose the affected soxl.ai runtime. An absent custom-domain
+entry or different response headers do not establish its hosting relationship;
+do not claim another publish will fix a live-quote failure without evidence.
+
 Use `REPLIT_DEPLOYMENT=1` as the authoritative signal that code is running in a published Replit deployment. Do not infer production from `REPLIT_CONTAINER`.
 
 **Why:** A published VM can report `REPLIT_CONTAINER=repl`, which caused a development authentication bypass to activate on the public site.
